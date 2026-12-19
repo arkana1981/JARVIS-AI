@@ -1,4 +1,3 @@
-// api/tts.js — Vercel Serverless Fish Audio (Fish AI) TTS Proxy
 const FISH_API_URL = 'https://api.fish.audio/v1/tts';
 const DEFAULT_REFERENCE_ID = '7c1a7dc37829497593ab4db29eed387c';
 const DEFAULT_MODEL = 's1';
