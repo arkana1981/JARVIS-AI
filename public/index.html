@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0f19" />
+  <meta name="theme-color" content="#050811" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
   <title>JARVIS</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --panel: #111827;
-      --panel-2: #1a2234;
-      --border: #263148;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
+      --bg: #050811;
+      --panel: #0b1120;
+      --panel-2: #121c33;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #7c8ea8;
       --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.45);
       --accent-dim: rgba(56, 189, 248, 0.14);
       --danger: #f87171;
-      --ok: #34d399;
+      --warn: #fbbf24;
       --radius: 14px;
     }
 
@@ -32,22 +33,125 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 15px;
       line-height: 1.5;
+      overflow: hidden;
     }
 
     body {
       display: flex;
       flex-direction: column;
       height: 100dvh;
-      overflow: hidden;
     }
 
-    /* Header */
+    /* ── Opening & Closing Overlays ────────────────────────────────────────── */
+    .cinema-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #0c1933 0%, #050811 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 120;
+      opacity: 1;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+
+    .cinema-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .arc-wrap {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .arc-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--accent);
+      border-right-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 24px var(--accent-dim);
+      animation: spin 2.2s linear infinite;
+    }
+
+    .arc-ring.inner {
+      inset: 14px;
+      border-top-color: transparent;
+      border-bottom-color: var(--accent);
+      border-left-color: rgba(56, 189, 248, 0.45);
+      animation: spin-rev 1.5s linear infinite;
+    }
+
+    .arc-core {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #7dd3fc 0%, #0284c7 60%, rgba(2, 132, 199, 0.1) 100%);
+      box-shadow: 0 0 28px var(--accent-glow), inset 0 0 12px #e0f2fe;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    .cinema-overlay.closing .arc-ring,
+    .cinema-overlay.closing .arc-ring.inner {
+      animation-duration: 5s;
+      opacity: 0.45;
+    }
+
+    .cinema-overlay.closing .arc-core {
+      opacity: 0.35;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+      animation: none;
+    }
+
+    .cinema-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.38em;
+      color: #e0f2fe;
+      padding-left: 0.38em;
+    }
+
+    .boot-log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      min-height: 18px;
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    .cinema-hint {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin-rev { to { transform: rotate(-360deg); } }
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────────── */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 12px 16px;
+      padding: 11px 14px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
@@ -58,25 +162,26 @@
       align-items: center;
       gap: 10px;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      font-size: 15px;
+      letter-spacing: 0.14em;
+      font-size: 14px;
     }
 
-    .dot {
-      width: 10px;
-      height: 10px;
+    .orb {
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
     }
 
-    .dot.busy { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; }
-    .dot.err { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+    .orb.busy { background: var(--warn); box-shadow: 0 0 14px var(--warn); animation: pulse 0.9s ease-in-out infinite; }
+    .orb.err { background: var(--danger); box-shadow: 0 0 14px var(--danger); }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .pill-btn {
@@ -84,8 +189,9 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12px;
+      padding: 5px 10px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -96,7 +202,12 @@
       color: var(--accent);
     }
 
-    /* Tabs */
+    .pill-btn.power:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* ── Tabs ──────────────────────────────────────────────────────────────── */
     nav.tabs {
       display: flex;
       background: var(--panel);
@@ -107,7 +218,7 @@
     .tab {
       flex: 1;
       text-align: center;
-      padding: 10px 8px;
+      padding: 10px 6px;
       font-size: 13px;
       color: var(--muted);
       background: transparent;
@@ -122,7 +233,7 @@
       font-weight: 600;
     }
 
-    /* Views */
+    /* ── Views ─────────────────────────────────────────────────────────────── */
     main {
       flex: 1;
       overflow: hidden;
@@ -150,7 +261,7 @@
     }
 
     .msg {
-      max-width: 82%;
+      max-width: 84%;
       padding: 10px 14px;
       border-radius: var(--radius);
       white-space: pre-wrap;
@@ -177,14 +288,15 @@
       color: var(--muted);
       background: transparent;
       padding: 2px 8px;
+      text-align: center;
     }
 
     .msg-meta {
-      margin-top: 4px;
+      margin-top: 5px;
       font-size: 11px;
       color: var(--muted);
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
     }
 
@@ -226,14 +338,14 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 0 13px;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
       flex-shrink: 0;
     }
 
     .icon-btn.primary {
       background: var(--accent);
-      color: #0b0f19;
+      color: #050811;
       border-color: var(--accent);
       font-weight: 700;
     }
@@ -244,7 +356,7 @@
       color: var(--danger);
     }
 
-    /* Panels (Todo / Memory / Settings) */
+    /* Panels */
     .scroll-panel {
       flex: 1;
       overflow-y: auto;
@@ -265,19 +377,15 @@
     }
 
     .card h3 {
-      font-size: 13px;
+      font-size: 12px;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: var(--muted);
     }
 
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
+    .row { display: flex; gap: 8px; align-items: center; }
 
-    .row input, .row select, textarea {
+    .row input, textarea {
       flex: 1;
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -301,30 +409,13 @@
       font-size: 14px;
     }
 
-    .list-item.done span {
-      text-decoration: line-through;
-      color: var(--muted);
-    }
-
-    .list-item button {
-      background: none;
-      border: none;
-      color: var(--danger);
-      cursor: pointer;
-      font-size: 13px;
-    }
-
-    .list-item label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      cursor: pointer;
-    }
+    .list-item.done span { text-decoration: line-through; color: var(--muted); }
+    .list-item label { display: flex; align-items: center; gap: 8px; flex: 1; cursor: pointer; }
+    .list-item button { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 13px; }
 
     .quick-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
       gap: 8px;
     }
 
@@ -354,16 +445,16 @@
       align-self: flex-start;
     }
 
-    /* Login overlay */
+    /* PIN Gate */
     #pinGate {
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background: rgba(5, 8, 17, 0.96);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      z-index: 99;
+      z-index: 100;
     }
 
     #pinGate.hidden { display: none; }
@@ -395,7 +486,7 @@
 
     .gate-card button {
       background: var(--accent);
-      color: #0b0f19;
+      color: #050811;
       border: none;
       border-radius: 10px;
       padding: 11px;
@@ -406,14 +497,38 @@
   </style>
 </head>
 <body>
+  <!-- Opening Sequence -->
+  <div id="openingScreen" class="cinema-overlay">
+    <div class="arc-wrap">
+      <div class="arc-ring"></div>
+      <div class="arc-ring inner"></div>
+      <div class="arc-core"></div>
+    </div>
+    <div class="cinema-title">JARVIS</div>
+    <div id="bootLog" class="boot-log">INITIALIZING...</div>
+    <div class="cinema-hint">Tap layar untuk langsung masuk</div>
+  </div>
+
+  <!-- Closing / Standby Sequence -->
+  <div id="closingScreen" class="cinema-overlay closing hidden">
+    <div class="arc-wrap">
+      <div class="arc-ring"></div>
+      <div class="arc-ring inner"></div>
+      <div class="arc-core"></div>
+    </div>
+    <div class="cinema-title">STANDBY</div>
+    <div id="closeLog" class="boot-log">SYSTEM PAUSED</div>
+    <div class="cinema-hint">Tap di mana saja untuk bangun kembali</div>
+  </div>
+
   <!-- PIN Login Gate -->
   <div id="pinGate" class="hidden">
     <div class="gate-card">
       <div class="brand" style="justify-content:center;">
-        <span class="dot"></span>
+        <span class="orb"></span>
         <span>JARVIS</span>
       </div>
-      <p class="hint">Masukkan PIN untuk mengakses asisten (kosongkan jika server tanpa PIN).</p>
+      <p class="hint">Masukkan PIN untuk membuka akses.</p>
       <input id="pinInput" type="password" placeholder="PIN" autocomplete="current-password" />
       <button id="pinSaveBtn">Masuk</button>
     </div>
@@ -422,12 +537,13 @@
   <!-- Header -->
   <header>
     <div class="brand">
-      <span id="statusDot" class="dot"></span>
+      <span id="statusOrb" class="orb"></span>
       <span>JARVIS</span>
     </div>
     <div class="header-actions">
-      <button id="tierBtn" class="pill-btn" title="Ganti kecepatan / kualitas model">FAST</button>
-      <button id="ttsBtn" class="pill-btn active" title="Auto-suara balasan">🔊 ON</button>
+      <button id="tierBtn" class="pill-btn" title="Ganti mode model">FAST</button>
+      <button id="ttsBtn" class="pill-btn active" title="Auto-suara">🔊 ON</button>
+      <button id="sleepBtn" class="pill-btn power" title="Mode Standby / Closing">⏻</button>
     </div>
   </header>
 
@@ -444,7 +560,7 @@
     <section id="view-chat" class="view active">
       <div id="chatLog"></div>
       <form id="chatForm" class="composer">
-        <button type="button" id="micBtn" class="icon-btn" title="Bicara (STT)">🎤</button>
+        <button type="button" id="micBtn" class="icon-btn" title="Bicara">🎤</button>
         <input id="msgInput" type="text" placeholder="Ketik pesan..." autocomplete="off" />
         <button type="submit" id="sendBtn" class="icon-btn primary">Kirim</button>
       </form>
@@ -471,9 +587,9 @@
     <section id="view-memory" class="view">
       <div class="scroll-panel">
         <div class="card">
-          <h3>Konteks Tambahan (Dikirim ke JARVIS)</h3>
-          <p class="hint">Simpan fakta penting atau preferensi singkat. Otomatis ikut terkirim di setiap chat.</p>
-          <textarea id="memoryText" placeholder="Contoh: Nama saya Daffa. Jawab singkat dan santai."></textarea>
+          <h3>Konteks Tambahan</h3>
+          <p class="hint">Disertakan otomatis di setiap percakapan.</p>
+          <textarea id="memoryText" placeholder="Contoh: Jawab santai dalam Bahasa Indonesia."></textarea>
           <button id="saveMemoryBtn" class="pill-btn active" style="align-self:flex-start;">Simpan Memori</button>
         </div>
         <div class="card">
@@ -499,19 +615,20 @@
             <input id="settingsPinInput" type="password" placeholder="PIN server (JARVIS_PIN)" />
             <button id="settingsPinSave" class="pill-btn active">Simpan</button>
           </div>
-          <p class="hint">PIN hanya disimpan di browser ini (localStorage).</p>
         </div>
         <div class="card">
-          <h3>Data Lokal</h3>
-          <button id="clearChatBtn" class="danger-btn">Hapus Riwayat Chat</button>
-          <button id="stopSpeechBtn" class="pill-btn" style="align-self:flex-start;">Hentikan Suara</button>
+          <h3>Kontrol</h3>
+          <div class="row" style="flex-wrap:wrap;">
+            <button id="replayOpeningBtn" class="pill-btn">Putar Opening</button>
+            <button id="stopSpeechBtn" class="pill-btn">Hentikan Suara</button>
+            <button id="clearChatBtn" class="danger-btn">Hapus Chat</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <script>
-    // ── Storage Keys ──────────────────────────────────────────────────────────
     const KEYS = {
       pin: 'jarvis_pin',
       history: 'jarvis_history',
@@ -521,7 +638,6 @@
       tts: 'jarvis_tts_enabled',
     };
 
-    // ── State ─────────────────────────────────────────────────────────────────
     let pin = localStorage.getItem(KEYS.pin) || '';
     let history = loadJSON(KEYS.history, []);
     let todos = loadJSON(KEYS.todos, []);
@@ -531,6 +647,7 @@
     let currentAudio = null;
     let recognition = null;
     let isRecording = false;
+    let bootTimer = null;
 
     function loadJSON(key, fallback) {
       try {
@@ -545,10 +662,14 @@
       localStorage.setItem(key, JSON.stringify(val));
     }
 
-    // ── Elements ──────────────────────────────────────────────────────────────
-    const statusDot = document.getElementById('statusDot');
+    const openingScreen = document.getElementById('openingScreen');
+    const closingScreen = document.getElementById('closingScreen');
+    const bootLog = document.getElementById('bootLog');
+    const closeLog = document.getElementById('closeLog');
+    const statusOrb = document.getElementById('statusOrb');
     const tierBtn = document.getElementById('tierBtn');
     const ttsBtn = document.getElementById('ttsBtn');
+    const sleepBtn = document.getElementById('sleepBtn');
     const chatLog = document.getElementById('chatLog');
     const chatForm = document.getElementById('chatForm');
     const msgInput = document.getElementById('msgInput');
@@ -563,15 +684,71 @@
     const settingsPinSave = document.getElementById('settingsPinSave');
     const clearChatBtn = document.getElementById('clearChatBtn');
     const stopSpeechBtn = document.getElementById('stopSpeechBtn');
+    const replayOpeningBtn = document.getElementById('replayOpeningBtn');
     const pinGate = document.getElementById('pinGate');
     const pinInput = document.getElementById('pinInput');
     const pinSaveBtn = document.getElementById('pinSaveBtn');
 
     function setStatus(state) {
-      statusDot.classList.remove('busy', 'err');
-      if (state === 'busy') statusDot.classList.add('busy');
-      if (state === 'err') statusDot.classList.add('err');
+      statusOrb.classList.remove('busy', 'err');
+      if (state === 'busy') statusOrb.classList.add('busy');
+      if (state === 'err') statusOrb.classList.add('err');
     }
+
+    // ── Opening & Closing Sequences ───────────────────────────────────────────
+    const BOOT_STEPS = [
+      'INITIALIZING CORE...',
+      'LOADING LOCAL MEMORY...',
+      'CONNECTING VOICE ENGINE...',
+      'SYSTEM ONLINE.',
+    ];
+
+    function runOpening(speakGreeting = false) {
+      clearInterval(bootTimer);
+      closingScreen.classList.add('hidden');
+      openingScreen.classList.remove('hidden');
+      let step = 0;
+      bootLog.textContent = BOOT_STEPS[0];
+
+      bootTimer = setInterval(() => {
+        step += 1;
+        if (step < BOOT_STEPS.length) {
+          bootLog.textContent = BOOT_STEPS[step];
+        } else {
+          clearInterval(bootTimer);
+          setTimeout(() => {
+            openingScreen.classList.add('hidden');
+            if (speakGreeting && ttsEnabled) {
+              speakText('Sistem aktif. Ada yang bisa dibantu?');
+            }
+          }, 420);
+        }
+      }, 520);
+    }
+
+    function runClosing() {
+      stopSpeech();
+      clearInterval(bootTimer);
+      openingScreen.classList.add('hidden');
+      closingScreen.classList.remove('hidden');
+      closeLog.textContent = 'SAVING CONTEXT...';
+      setTimeout(() => {
+        closeLog.textContent = 'STANDING BY.';
+        if (ttsEnabled) speakText('Masuk mode standby.');
+      }, 450);
+    }
+
+    openingScreen.addEventListener('click', () => {
+      clearInterval(bootTimer);
+      openingScreen.classList.add('hidden');
+    });
+
+    closingScreen.addEventListener('click', () => {
+      runOpening(false);
+    });
+
+    sleepBtn.addEventListener('click', runClosing);
+    replayOpeningBtn.addEventListener('click', () => runOpening(true));
 
     // ── Tabs ──────────────────────────────────────────────────────────────────
     document.querySelectorAll('.tab').forEach((btn) => {
@@ -628,10 +805,16 @@
       syncHeaderButtons();
     });
 
-    // ── Speech Synthesis (/api/tts + browser fallback) ────────────────────────
+    // ── Voice Synthesis (Fish Audio /api/tts + Smart Fallback) ────────────────
     const SENTENCE_END_RE = /(?<=[.!?…])\s+|(?<=[。！？؟۔।])\s*/;
 
-    function splitForSpeech(text, maxChars = 240) {
+    function detectSpeechLang(text) {
+      const enHits = (text.match(/\b(the|and|is|are|you|what|how|to|of|in|for|not|all|systems|standing|hello)\b/gi) || []).length;
+      const idHits = (text.match(/\b(yang|dan|di|ke|dari|ini|itu|ada|bisa|tidak|gak|nggak|kamu|aku|gw|saya|halo|sistem|siap)\b/gi) || []).length;
+      return enHits > idHits ? 'en-US' : 'id-ID';
+    }
+
+    function splitForSpeech(text, maxChars = 220) {
       const clean = String(text || '').trim();
       if (!clean) return [];
       const pieces = [];
@@ -663,7 +846,7 @@
       const clean = String(text || '').trim();
       if (!clean) return;
 
-      // 1. ElevenLabs via Vercel (/api/tts)
+      // 1. Fish Audio lewat Vercel (/api/tts)
       try {
         const r = await fetch('/api/tts', {
           method: 'POST',
@@ -684,17 +867,20 @@
         }
       } catch (_) {}
 
-      // 2. Fallback suara bawaan browser
+      // 2. Fallback suara bawaan browser dengan deteksi bahasa
       if (!('speechSynthesis' in window)) return;
+      const lang = detectSpeechLang(clean);
       for (const chunk of splitForSpeech(clean)) {
         const u = new SpeechSynthesisUtterance(chunk);
+        u.lang = lang;
+        u.rate = 1.0;
         window.speechSynthesis.speak(u);
       }
     }
 
     stopSpeechBtn.addEventListener('click', stopSpeech);
 
-    // ── Chat Rendering ────────────────────────────────────────────────────────
+    // ── Chat ──────────────────────────────────────────────────────────────────
     function appendMessage(speaker, text, metaText = '') {
       const div = document.createElement('div');
       div.className = `msg ${speaker}`;
@@ -731,7 +917,7 @@
     function renderChatHistory() {
       chatLog.innerHTML = '';
       if (!history.length) {
-        appendSys('Siap. Ketik pesan atau tekan 🎤 untuk mulai.');
+        appendSys('Sistem siap. Ketik pesan atau tekan 🎤.');
         return;
       }
       for (const item of history) {
@@ -739,7 +925,6 @@
       }
     }
 
-    // ── Send Message to /api/jarvis ───────────────────────────────────────────
     async function sendMessage(rawText) {
       const text = String(rawText || '').trim();
       if (!text) return;
@@ -818,28 +1003,16 @@
       renderChatHistory();
     });
 
-    // ── Voice Input (Web Speech API) ──────────────────────────────────────────
+    // ── Voice Input ───────────────────────────────────────────────────────────
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRec) {
       recognition = new SpeechRec();
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.lang = navigator.language || 'id-ID';
-
-      recognition.onstart = () => {
-        isRecording = true;
-        micBtn.classList.add('recording');
-      };
-
-      recognition.onend = () => {
-        isRecording = false;
-        micBtn.classList.remove('recording');
-      };
-
-      recognition.onerror = (e) => {
-        appendSys(`Mic error: ${e.error}`);
-      };
-
+      recognition.onstart = () => { isRecording = true; micBtn.classList.add('recording'); };
+      recognition.onend = () => { isRecording = false; micBtn.classList.remove('recording'); };
+      recognition.onerror = (e) => appendSys(`Mic error: ${e.error}`);
       recognition.onresult = (e) => {
         const transcript = e.results?.[0]?.[0]?.transcript || '';
         if (transcript.trim()) sendMessage(transcript);
@@ -852,14 +1025,11 @@
         return;
       }
       stopSpeech();
-      if (isRecording) {
-        recognition.stop();
-      } else {
-        try { recognition.start(); } catch (_) {}
-      }
+      if (isRecording) recognition.stop();
+      else { try { recognition.start(); } catch (_) {} }
     });
 
-    // ── To-Do List ────────────────────────────────────────────────────────────
+    // ── To-Do ─────────────────────────────────────────────────────────────────
     function renderTodos() {
       todoList.innerHTML = '';
       if (!todos.length) {
@@ -869,7 +1039,6 @@
       todos.forEach((item, idx) => {
         const row = document.createElement('div');
         row.className = `list-item ${item.done ? 'done' : ''}`;
-
         const label = document.createElement('label');
         const cb = document.createElement('input');
         cb.type = 'checkbox';
@@ -879,11 +1048,9 @@
           saveJSON(KEYS.todos, todos);
           renderTodos();
         });
-
         const span = document.createElement('span');
         span.textContent = item.text;
         label.append(cb, span);
-
         const del = document.createElement('button');
         del.type = 'button';
         del.textContent = 'Hapus';
@@ -892,7 +1059,6 @@
           saveJSON(KEYS.todos, todos);
           renderTodos();
         });
-
         row.append(label, del);
         todoList.appendChild(row);
       });
@@ -908,7 +1074,6 @@
       renderTodos();
     });
 
-    // ── Memory ────────────────────────────────────────────────────────────────
     saveMemoryBtn.addEventListener('click', () => {
       memory = memoryText.value;
       localStorage.setItem(KEYS.memory, memory);
@@ -921,6 +1086,7 @@
     syncHeaderButtons();
     renderChatHistory();
     renderTodos();
+    runOpening(false);
   </script>
 </body>
 </html>
